@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ONO chat test page</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #ece6e1; color: #1c1412; margin: 0; padding: 40px 20px; }
+    main { max-width: 520px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px; }
+    h1 { color: #d81f2a; margin-top: 0; }
+    code { background: #f3eeea; padding: 2px 5px; border-radius: 4px; }
+    #status { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ONO chat test</h1>
+    <p>A chat bubble should appear in the bottom corner. Type <code>hi</code>, <code>hours</code>, <code>book</code> or <code>agent</code>.</p>
+    <p id="status">Waiting for the chat to load...</p>
+  </main>
+
+  <script>
+    // ---- Edit these two lines ----
+    var CHATWOOT_URL = "https://darkening-preplan-empathic.ngrok-free.dev"; // no trailing slash
+    var WEBSITE_TOKEN = "PASTE_WEBSITE_TOKEN_HERE"; // from the inbox Configuration tab
+    // ------------------------------
+
+    var status = document.getElementById("status");
+    if (WEBSITE_TOKEN.indexOf("PASTE") === 0) {
+      status.textContent = "Put your website token in this file first (see README step 3).";
+    } else {
+      window.addEventListener("chatwoot:ready", function () {
+        status.textContent = "Chat is ready. Click the bubble.";
+      });
+      var s = document.createElement("script");
+      s.src = CHATWOOT_URL + "/packs/js/sdk.js";
+      s.async = true;
+      s.onload = function () {
+        window.chatwootSDK.run({ websiteToken: WEBSITE_TOKEN, baseUrl: CHATWOOT_URL });
+      };
+      s.onerror = function () {
+        status.textContent = "Could not load the chat script. Is Docker running? Open the ngrok address in a tab, click Visit Site, then reload.";
+      };
+      document.body.appendChild(s);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+# ONO demo stack (Meta WhatsApp Cloud API test number version)
+# Chatwoot (shared inbox) + n8n (automation) + ngrok (public address for Meta)
+# Cost: $0.
+#
+# Open these on your laptop:
+#   Chatwoot  https://<your NGROK_DOMAIN>   (always use this address, see README)
+#   n8n       http://localhost:5678
+#
+# Start:  docker compose up -d
+# Stop:   docker compose stop      (keeps all data)
+
+name: ono-demo
+
+x-chatwoot-env: &chatwoot-env
+  RAILS_ENV: production
+  NODE_ENV: production
+  INSTALLATION_ENV: docker
+  SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+  # Chatwoot builds the webhook URL it shows you from this address.
+  FRONTEND_URL: https://${NGROK_DOMAIN}
+  FORCE_SSL: "false"
+  ENABLE_ACCOUNT_SIGNUP: "false"
+  POSTGRES_HOST: postgres
+  POSTGRES_DATABASE: chatwoot
+  POSTGRES_USERNAME: postgres
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  RAILS_LOG_TO_STDOUT: "true"
+  LOG_LEVEL: info
+  # Chatwoot refuses to send webhooks to private addresses (like n8n inside Docker)
+  # unless this is on. Without it the n8n bot never receives messages.
+  SAFE_FETCH_ALLOW_PRIVATE_NETWORK: "true"
+  # WAHA's Chatwoot app can take a while to answer; the WAHA docs advise 60 seconds.
+  RACK_TIMEOUT_SERVICE_TIMEOUT: "60"
+  # Keep memory low on an 8 GB laptop.
+  RAILS_MAX_THREADS: "3"
+  SIDEKIQ_CONCURRENCY: "3"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chatwoot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=60"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chatwoot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    # noeviction: Sidekiq job queues must never lose keys.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping 2>/dev/null | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot job: creates/updates the Chatwoot database, then exits.
+  chatwoot-init:
+    image: chatwoot/chatwoot:latest
+    restart: "no"
+    entrypoint: ["docker/entrypoints/rails.sh"]
+    command: ["bundle", "exec", "rails", "db:chatwoot_prepare"]
+    environment: *chatwoot-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  chatwoot:
+    image: chatwoot/chatwoot:latest
+    restart: unless-stopped
+    entrypoint: ["docker/entrypoints/rails.sh"]
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    environment: *chatwoot-env
+    ports:
+      - "3000:3000"
+    volumes:
+      - chatwoot_storage:/app/storage
+    depends_on:
+      chatwoot-init:
+        condition: service_completed_successfully
+
+  chatwoot-sidekiq:
+    image: chatwoot/chatwoot:latest
+    restart: unless-stopped
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+    environment: *chatwoot-env
+    volumes:
+      - chatwoot_storage:/app/storage
+    depends_on:
+      chatwoot-init:
+        condition: service_completed_successfully
+
+  # Public HTTPS address for Meta to reach Chatwoot. Your free ngrok dev domain does not change.
+  ngrok:
+    image: ngrok/ngrok:latest
+    restart: unless-stopped
+    command: ["http", "--url=https://${NGROK_DOMAIN}", "chatwoot:3000"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    depends_on:
+      - chatwoot
+
+  # WhatsApp through your spare SIM (unofficial WhatsApp Web link, so use it lightly).
+  # Dashboard: http://localhost:3001/dashboard  (login admin / WAHA_DASHBOARD_PASSWORD in .env)
+  waha:
+    image: devlikeapro/waha:latest
+    restart: unless-stopped
+    ports:
+      - "3001:3000" # 3000 is already used by Chatwoot
+    environment:
+      TZ: Asia/Karachi
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      WAHA_API_KEY_PLAIN: ${WAHA_API_KEY}
+      WAHA_DASHBOARD_ENABLED: "True"
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+      WHATSAPP_SWAGGER_USERNAME: admin
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+      # Apps (the built-in Chatwoot link) need Redis.
+      WAHA_APPS_ENABLED: "True"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      WAHA_BASE_URL: http://waha:3000
+      WAHA_PUBLIC_URL: http://localhost:3001
+      # Start the "default" session again automatically after a restart.
+      WHATSAPP_START_SESSION: default
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+    volumes:
+      - waha_sessions:/app/.sessions
+      - waha_media:/app/.media
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    # Lets n8n reach the ONO Pizza server running on your laptop (port 5000).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TZ: Asia/Karachi
+      GENERIC_TIMEZONE: Asia/Karachi
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false" # plain http on localhost
+      # Newer n8n versions read N8N_WEBHOOK_URL, older ones WEBHOOK_URL; both are set.
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_WEBHOOK_URL: http://localhost:5678/
+      # Lets the sample workflow read the Chatwoot token with {{ $env.CHATWOOT_API_TOKEN }}.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      CHATWOOT_API_TOKEN: ${CHATWOOT_API_TOKEN:-}
+      # The ONO Pizza server (chat bot brain) and its shared key.
+      BOT_URL: ${BOT_URL:-http://host.docker.internal:5000}
+      BOT_API_KEY: ${BOT_API_KEY:-}
+      # Optional: owner's WhatsApp number (with country code) gets a message for every new order.
+      OWNER_WHATSAPP: ${OWNER_WHATSAPP:-}
+      # Used to put a link to the Chatwoot conversation in the "needs a person" message.
+      CHATWOOT_PUBLIC_URL: https://${NGROK_DOMAIN}
+      WAHA_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  pg_data:
+  redis_data:
+  chatwoot_storage:
+  n8n_data:
+  waha_sessions:
+  waha_media:
