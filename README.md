@@ -34,10 +34,10 @@ ono-pizza-mern/
 
 ### Steps
 
-1. **Get the code** (or use **Code > Download ZIP** and extract it). Replace the link with this repository's link.
+1. **Get the code** (or use **Code > Download ZIP** and extract it).
    ```
-   git clone https://github.com/YOUR-USERNAME/ono-pizza-mern.git
-   cd ono-pizza-mern
+   git clone https://github.com/hareemfatima-55/ONO-Pizza.git
+   cd ONO-Pizza
    ```
 2. **Install all dependencies** (root, server and client):
    ```
