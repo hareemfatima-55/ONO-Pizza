@@ -1,0 +1,20 @@
+{
+  "name": "ono-pizza-mern",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install-all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n server,client \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "preview": "npm run build && npm start",
+    "seed:branches": "npm run seed:branches --prefix server",
+    "seed:menu": "npm run seed:menu --prefix server"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
