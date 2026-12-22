@@ -151,3 +151,4 @@ Cloudinary uploads are resized automatically.
 | GET | `/api/reports?period=&date=&branch=` | owner (any branch), staff (own branch) |
 | GET | `/api/geocode?lat=&lon=` | public |
 | POST | `/api/push/subscribe` | admin |
+The chatbot setup (Chatwoot, n8n, WhatsApp) is in the ono-demo-web folder. See its README.
