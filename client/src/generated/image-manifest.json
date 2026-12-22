@@ -1,0 +1,44 @@
+{
+  "/images/hero/new-hero-1.png": {
+    "small": "/optimized/images-hero-new-hero-1-9069a806-small.webp",
+    "width": 960,
+    "height": 348,
+    "large": "/optimized/images-hero-new-hero-1-9069a806-large.webp",
+    "largeWidth": 1920
+  },
+  "/images/hero/new-hero-2.png": {
+    "small": "/optimized/images-hero-new-hero-2-d63bdefb-small.webp",
+    "width": 864,
+    "height": 360,
+    "large": "/optimized/images-hero-new-hero-2-d63bdefb-large.webp",
+    "largeWidth": 1728
+  },
+  "/images/hero/new-hero-3.png": {
+    "small": "/optimized/images-hero-new-hero-3-9b64c6bf-small.webp",
+    "width": 733,
+    "height": 360,
+    "large": "/optimized/images-hero-new-hero-3-9b64c6bf-large.webp",
+    "largeWidth": 1465
+  },
+  "/images/hero/new-hero-4.png": {
+    "small": "/optimized/images-hero-new-hero-4-4881222c-small.webp",
+    "width": 733,
+    "height": 360,
+    "large": "/optimized/images-hero-new-hero-4-4881222c-large.webp",
+    "largeWidth": 1465
+  },
+  "/images/ono-banner.png": {
+    "small": "/optimized/images-ono-banner-9069a806-small.webp",
+    "width": 960,
+    "height": 348,
+    "large": "/optimized/images-ono-banner-9069a806-large.webp",
+    "largeWidth": 1920
+  },
+  "/images/ono-logo.png": {
+    "small": "/optimized/images-ono-logo-0578f2b5-small.webp",
+    "width": 245,
+    "height": 240,
+    "large": "/optimized/images-ono-logo-0578f2b5-large.webp",
+    "largeWidth": 245
+  }
+}

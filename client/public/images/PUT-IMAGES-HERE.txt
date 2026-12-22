@@ -1,0 +1,1 @@
+Copy everything from your old project's public folder into client/public (this folder should hold ono-logo.png and hero/new-hero-1.png to new-hero-4.png).

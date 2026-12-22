@@ -1,0 +1,8 @@
+# ONO Pizza
+
+> Online ordering for ONO Pizza (Olive & Onion): pizza, wings, wraps and deals, with branches in Lahore (Bahria Town), Gujrat and Kunjah.
+
+## Pages
+
+- [Menu and ordering](/): browse deals and the menu, then add items to the cart
+- [Track an order](/track): check the status of an order

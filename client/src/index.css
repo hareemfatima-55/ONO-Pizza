@@ -1,0 +1,483 @@
+@import "tailwindcss";
+
+/* ---- ONO Pizza design tokens, grounded in their real brand (logo, FB/IG assets) ---- */
+:root {
+  color-scheme: light;
+  --page: #ece6e1; /* page background: warm grey, so white cards stand out */
+  --panel: #ffffff; /* cards, header and pop-ups */
+  --panel-line: #dbd0c8; /* hairline borders */
+  --ono-red: #d81f2a;    /* brand red */
+  --ono-red-hover: #b0181f;
+  --amber: #9a5200; /* secondary accent */
+  --ink: #1c1412;        /* main text */
+  --stone: #5f544e; /* muted secondary text */
+
+  /* The font files are imported in main.jsx */
+  --font-display-stack: "Big Shoulders Variable", sans-serif;
+  --font-body-stack: "Work Sans Variable", Arial, Helvetica, sans-serif;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-panel-line: var(--panel-line);
+  --color-ono-red: var(--ono-red);
+  --color-ono-red-hover: var(--ono-red-hover);
+  --color-amber: var(--amber);
+  --color-stone: var(--stone);
+  --font-display: var(--font-display-stack);
+  --font-body: var(--font-body-stack);
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-body-stack);
+}
+
+/* The React root lays pages out the same way <body> does */
+#root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* Smooth transitions on every button: lift on hover, press on click.
+   Kept in the base layer so Tailwind classes can still override it. */
+@layer base {
+  button {
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.2s ease,
+      translate 0.2s ease,
+      scale 0.15s ease;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    button:not(:disabled):hover {
+      translate: 0 -1px;
+    }
+  }
+
+  button:not(:disabled):active {
+    scale: 0.96;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Glow and a small "pop" upwards on hover, for cards and navigation items.
+   Wrap the element: <span class="glow"><a>...</a></span> */
+@layer components {
+  .glow {
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--glow-radius, 9999px);
+    transition:
+      translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+      scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .glow::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: #0894ff;
+    filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease-out;
+  }
+
+  .glow:has(:focus-visible)::before {
+    opacity: 0.8;
+    animation: glow-shift 4s linear infinite;
+  }
+
+  @media (hover: hover) {
+    .glow:hover {
+      translate: 0 -4px;
+      scale: 1.015;
+    }
+
+    .glow:hover::before {
+      opacity: 0.8;
+      animation: glow-shift 4s linear infinite;
+    }
+  }
+}
+
+/* Filled buttons turn hollow under the pointer: white inside, with the outline
+   and text in the button's own colour. The lift, glow and magnetic effects stay.
+   Not in a layer, so it wins over the Tailwind colour classes. */
+.btn-hollow {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease,
+    translate 0.2s ease,
+    scale 0.15s ease;
+}
+
+@media (hover: hover) {
+  .btn-hollow:not(:disabled):hover {
+    background-color: var(--panel);
+    color: var(--btn-color, var(--ono-red));
+    box-shadow:
+      inset 0 0 0 2px var(--btn-color, var(--ono-red)),
+      0 4px 10px rgb(60 30 10 / 0.14);
+  }
+
+  .btn-hollow:not(:disabled):hover .btn-badge {
+    background-color: var(--btn-color, var(--ono-red));
+    color: var(--panel);
+  }
+}
+
+/* Scroll-in effects; lib/reveal.js adds data-revealed */
+@layer components {
+  .reveal {
+    opacity: 0;
+    transition-property: opacity, translate, scale, filter;
+    transition-duration: 0.6s;
+    transition-timing-function: ease-out;
+  }
+
+  .reveal-rise {
+    translate: 0 40px;
+    filter: blur(4px);
+    transition-duration: 0.6s, 0.9s, 0.6s, 0.6s;
+    transition-timing-function: ease, cubic-bezier(0.22, 1.4, 0.36, 1), ease, ease;
+  }
+
+  .reveal-zoom,
+  .reveal-photo {
+    scale: 0.8;
+    filter: blur(10px);
+    transition-duration: 0.65s;
+  }
+
+  .reveal[data-revealed] {
+    opacity: 1;
+    translate: none;
+    scale: none;
+    filter: none;
+  }
+
+  /* Buttons that lean towards the mouse, with a little overshoot */
+  .magnetic {
+    transition: translate 0.35s cubic-bezier(0.22, 1.5, 0.5, 1);
+  }
+
+  .coin-bob {
+    animation: coin-bob 3.5s ease-in-out infinite;
+  }
+}
+
+@keyframes coin-bob {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes glow-shift {
+  0%,
+  100% {
+    background-color: #0894ff;
+  }
+  25% {
+    background-color: #c959dd;
+  }
+  50% {
+    background-color: #ff2e54;
+  }
+  75% {
+    background-color: #ff9004;
+  }
+}
+
+/* Visible keyboard focus, kept for accessibility rather than removed for looks */
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* ---- Admin and owner pages: feedback while working ---- */
+.admin input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--ono-red);
+}
+
+.admin-input {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.admin-input:focus {
+  border-color: var(--ono-red);
+  box-shadow: 0 0 0 3px rgb(216 31 42 / 0.18);
+}
+
+/* Changed but not saved yet (single boxes; groups just get the "Edited" label) */
+label.field[data-changed] .admin-input:not(:focus) {
+  border-color: var(--amber);
+  background-color: #fff6e5;
+}
+
+/* Edit was pressed: each filled box lights up in turn */
+[data-filled] .field .admin-input:not(:placeholder-shown, [data-empty]),
+[data-filled] .field .fill-mark {
+  animation: field-filled 1.5s ease-out backwards;
+  animation-delay: calc(0.15s + var(--i, 0) * 90ms);
+}
+
+@keyframes field-filled {
+  15%,
+  55% {
+    background-color: #ffe9a3;
+    border-color: #b45309;
+    box-shadow: 0 0 0 4px rgb(245 158 11 / 0.4);
+  }
+}
+
+.editor {
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.editor[data-editing] {
+  border-color: var(--amber);
+  box-shadow:
+    0 0 0 3px rgb(154 82 0 / 0.2),
+    0 12px 28px rgb(60 30 10 / 0.12);
+}
+
+/* Rows in the admin lists */
+.admin-row {
+  position: relative;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease,
+    opacity 0.25s ease,
+    translate 0.25s ease;
+}
+
+@media (hover: hover) {
+  .admin-row:hover {
+    border-color: #bcaea4;
+    box-shadow: 0 6px 16px rgb(60 30 10 / 0.1);
+  }
+}
+
+.admin-row[data-editing] {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 2px rgb(154 82 0 / 0.45);
+}
+
+.admin-row[data-leaving] {
+  opacity: 0;
+  translate: 60px 0;
+}
+
+.admin-row::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: rgb(22 163 74 / 0.12);
+  box-shadow: inset 0 0 0 2px #15803d;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.admin-row[data-flash]::after {
+  animation: row-flash 1.2s ease-in-out 2;
+}
+
+.admin-row[data-flash="new"]::after {
+  animation-iteration-count: 9;
+}
+
+@keyframes row-flash {
+  50% {
+    opacity: 1;
+  }
+}
+
+.row-in {
+  animation: row-in 0.35s ease-out backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 35ms);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0.1;
+    translate: 0 14px;
+  }
+}
+
+.row-enter {
+  animation: row-in 0.25s ease-out;
+}
+
+.page-in {
+  animation: row-in 0.3s ease-out;
+}
+
+.card-rise {
+  animation: row-in 0.45s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.pop-in {
+  animation: pop-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0.2;
+    scale: 0.6;
+  }
+}
+
+.shake {
+  animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    translate: -8px 0;
+  }
+  40%,
+  80% {
+    translate: 8px 0;
+  }
+}
+
+/* A gentle ring around a Save button with something to save */
+.nudge {
+  animation: nudge 1.8s ease-out infinite;
+}
+
+@keyframes nudge {
+  0% {
+    box-shadow: 0 0 0 0 rgb(216 31 42 / 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgb(216 31 42 / 0);
+  }
+}
+
+.skeleton {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, #ddd4cd 30%, #f6f3f0 50%, #ddd4cd 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    translate: none;
+    scale: none;
+    filter: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 0.25s ease-out;
+}
+
+/* The logo coin is drawn with flat discs: no 3D layers, so no edge-on glitches.
+   --coin is the spin, --flip the click flip, --tilt-y / --tilt-x the mouse tilt. */
+@property --coin { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --flip { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --tilt-y { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --tilt-x { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+.coin-tilt {
+  transition: --tilt-y 0.3s ease-out, --tilt-x 0.3s ease-out;
+}
+
+.coin-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  --a: calc(var(--coin) + var(--flip) + var(--tilt-y));
+  --c: cos(var(--a));
+  --s: sin(var(--a));
+}
+
+/* The coin's edge: slices that never get thinner than about 2px, so the edge stays solid when edge-on */
+.coin-slice {
+  transform: translateX(calc(var(--s) * var(--z))) scaleX(max(var(--c), calc(var(--c) * -1), 0.012))
+    scaleY(cos(var(--tilt-x)));
+}
+
+/* The two faces: each one only shows while it faces the visitor */
+.coin-face-front,
+.coin-face-back {
+  z-index: 2;
+}
+.coin-face-front {
+  transform: translateX(calc(var(--s) * var(--z))) scaleX(max(var(--c), 0.001)) scaleY(cos(var(--tilt-x)));
+  opacity: clamp(0, calc(var(--c) * 60), 1);
+}
+.coin-face-back {
+  transform: translateX(calc(var(--s) * var(--z))) scaleX(max(calc(var(--c) * -1), 0.001))
+    scaleY(cos(var(--tilt-x)));
+  opacity: clamp(0, calc(var(--c) * -60), 1);
+}
