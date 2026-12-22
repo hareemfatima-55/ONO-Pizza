@@ -1,0 +1,7 @@
+[wsl2]
+memory=5GB
+processors=4
+swap=4GB
+
+[experimental]
+autoMemoryReclaim=gradual
